@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BookingFailedPage({ searchParams }) {
   const params = await searchParams;
-
+ 
   const bookingId =
     typeof params?.bookingId === "string" ? params.bookingId : "";
 
