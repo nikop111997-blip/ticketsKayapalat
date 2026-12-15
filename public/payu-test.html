@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PayU Test Payment</title>
+</head>
+<body>
+  <h2>PayU Test Payment</h2>
+
+  <p>Booking: KAY-2026-1279FB5B08</p>
+  <p>Amount: ₹3,000</p>
+
+  <form
+    id="payuForm"
+    method="POST"
+    action="https://test.payu.in/_payment"
+  >
+    <input type="hidden" name="key" value="sImiiQ" />
+
+    <input
+      type="hidden"
+      name="txnid"
+      value="KAY1797332394425753665c40b"
+    />
+
+    <input type="hidden" name="amount" value="3000.00" />
+
+    <input
+      type="hidden"
+      name="productinfo"
+      value="Kayapalat Event Ticket - KAY-2026-55081BE0F2"
+    />
+
+    <input type="hidden" name="firstname" value="Test Customer" />
+    <input type="hidden" name="email" value="test@example.com" />
+    <input type="hidden" name="phone" value="9876543210" />
+
+    <input
+      type="hidden"
+      name="surl"
+      value="http://localhost:3000/api/payments/callback"
+    />
+
+    <input
+      type="hidden"
+      name="furl"
+      value="http://localhost:3000/api/payments/callback"
+    />
+
+    <input type="hidden" name="udf1" value="KAY-2026-55081BE0F2" />
+    <input type="hidden" name="udf2" value="" />
+    <input type="hidden" name="udf3" value="" />
+    <input type="hidden" name="udf4" value="" />
+    <input type="hidden" name="udf5" value="" />
+
+    <input
+      type="hidden"
+      name="hash"
+      value="748fbc7a2c239ae26553c8907f7a777c4d678c96a6ab3ca555d956c3c4bcf34799ebaca3858f1771278f9b4a5751c0c23fe0e283b5765218c20b8f110f771b77"
+    />
+
+    <button type="submit">Proceed to PayU</button>
+  </form>
+</body>
+</html>

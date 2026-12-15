@@ -1,0 +1,9 @@
+
+{
+  "crons": [
+    {
+      "path": "/api/cron/payu-reconciliation",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}
