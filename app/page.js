@@ -12,6 +12,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
+import Image from "next/image";
 
 const CLUBS = ["Kayapalat Wellness", "Kayapalat 24", "Club 24", "FIT 24"];
 
@@ -219,10 +220,10 @@ function PassPreview({ form }) {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#e4e3de] bg-white">
-      <div className="h-16 bg-[linear-gradient(120deg,#e6e1ff_0%,#fbe3ea_55%,#ffe9d6_100%)]" />
+      <div className="h-16 bg-[linear-gradient(160deg,#003460_10%,#003460_35%,#ffce00_100%)]" />
 
       <div className="px-4 pb-4">
-        <div className="-mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border-4 border-white bg-[#1b1b21] text-[17px] font-semibold text-white">
+        <div className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-[#1b1b21] text-[17px] font-semibold text-white">
           {initials}
         </div>
 
@@ -484,10 +485,10 @@ const [checkingFingerprint, setCheckingFingerprint] = useState(true);
       {/* Header */}
       <header className="border-b border-[#eeeeea] bg-white">
         <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between px-5 sm:px-8">
-          <a href="/" className="text-[17px] font-semibold tracking-tight">
-            Kayapalat Academy
+          <a href="/" className="text-[17px] font-semibold tracking-tight flex items-center">
+           <Image src='/lo.png' height={20} width={40} alt="logo" /> Kayapalat Coach Academy
           </a>
-          <span className="flex items-center gap-1.5 text-[13px] text-[#8d8c96]">
+          <span className="hidden sm:flex items-center gap-1.5 text-[13px] text-[#8d8c96]">
             <Lock size={13} />
             Secure checkout
           </span>
@@ -497,11 +498,10 @@ const [checkingFingerprint, setCheckingFingerprint] = useState(true);
       <div className="mx-auto max-w-[1120px] px-5 pt-5 sm:px-8 sm:pt-8">
         <div className="mb-5 max-w-xl sm:mb-6">
           <h1 className="text-[22px] font-semibold leading-tight tracking-tight sm:text-[28px]">
-            Reserve your seat for June 2027
+            Reserve your seat
           </h1>
           <p className="mt-1 text-[14px] leading-relaxed text-[#6b6a75]">
-            Fill in your details, pick a ticket and pay securely. Your booking
-            is confirmed once payment goes through.
+          Choose a ticket, fill your details and pay securely. Your booking is confirmed once payment goes through
           </p>
         </div>
 
