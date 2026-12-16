@@ -25,7 +25,7 @@ async function ensureIndexes() {
   await indexesPromise;
 }
 
-// Standard API response
+// Standard API response.
 function respond(success, message, status, data = null, errors = null) {
   return NextResponse.json(
     {
@@ -181,7 +181,7 @@ export async function POST(request) {
       bookingId: generateBookingId(),
       idempotencyKey,
 
-      customer: {
+     customer: {
   fullName: data.fullName.trim(),
   email: data.email.trim().toLowerCase(),
 
@@ -193,13 +193,7 @@ export async function POST(request) {
   mobile: data.mobile.trim(),
   mobileNormalized,
 
-  city: data.city.trim(),
-  state: data.state.trim(),
-
   clubName: data.clubName,
-  coachName: data.coachName.trim(),
-  memberType: data.memberType,
-  level: data.level,
 },
 
       tickets: {

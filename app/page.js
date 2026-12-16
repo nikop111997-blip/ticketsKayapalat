@@ -14,27 +14,13 @@ import {
 } from "lucide-react";
 
 const CLUBS = ["Kayapalat Wellness", "Kayapalat 24", "Club 24", "FIT 24"];
-const MEMBER_TYPES = ["Active Coach", "Active Member", "Preferred Member"];
-const LEVELS = [
-  "Associate",
-  "Supervisor",
-  "World Team",
-  "Get Team",
-  "Get2500",
-  "Mill Team",
-];
 
 const initialForm = {
   fullName: "",
   email: "",
   spouseName: "",
   mobile: "",
-  city: "",
-  state: "",
-  clubName: "",
-  coachName: "",
-  memberType: "",
-  level: "",
+   clubName: "",
   ticketType: "single",
   additionalQuantity: 0,
 };
@@ -64,7 +50,6 @@ function Field({ label, children }) {
     </label>
   );
 }
-
 function SelectField({ label, value, onChange, options }) {
   return (
     <Field label={label}>
@@ -209,7 +194,6 @@ function SummaryLines({ form, breakdown, phaseName }) {
     </div>
   );
 }
-
 function PassPreview({ form }) {
   const initials =
     form.fullName
@@ -245,6 +229,7 @@ function PassPreview({ form }) {
         <h2 className="mt-3 text-[19px] font-semibold tracking-tight">
           {form.fullName || "Your name"}
         </h2>
+
         <p className="text-[13px] text-[#8d8c96]">
           Kayapalat Academy, June 2027
         </p>
@@ -254,15 +239,10 @@ function PassPreview({ form }) {
             label="Ticket"
             value={form.ticketType === "couple" ? "Couple" : "Single"}
           />
+
           {form.ticketType === "couple" && (
             <Detail label="Spouse" value={form.spouseName} />
           )}
-          <Detail label="Club" value={form.clubName} />
-          <Detail label="Level" value={form.level} />
-          <Detail
-            label="Location"
-            value={[form.city, form.state].filter(Boolean).join(", ")}
-          />
         </div>
       </div>
     </div>
@@ -279,31 +259,69 @@ export default function Home() {
   const [status, setStatus] = useState("idle"); // idle | loading | success
   const [error, setError] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [existingPaidBooking, setExistingPaidBooking] = useState(null);
+const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
+const [showExistingDetails, setShowExistingDetails] = useState(false);
+const [checkingFingerprint, setCheckingFingerprint] = useState(true);
 
-  useEffect(() => {
-    async function initialize() {
-      try {
-        const [pricingResponse, fingerprintAgent] = await Promise.all([
-          fetch("/api/pricing", { cache: "no-store" }),
-          FingerprintJS.load(),
-        ]);
+ useEffect(() => {
+  async function initialize() {
+    try {
+      const [pricingResponse, fingerprintAgent] = await Promise.all([
+        fetch("/api/pricing", { cache: "no-store" }),
+        FingerprintJS.load(),
+      ]);
 
-        const pricingData = await pricingResponse.json();
-        if (!pricingResponse.ok || !pricingData.success) {
-          throw new Error("Unable to load ticket pricing.");
-        }
-        setPricing(pricingData);
+      const pricingData = await pricingResponse.json();
 
-        const visitor = await fingerprintAgent.get();
-        setFingerprintId(visitor.visitorId);
-      } catch (err) {
-        setError(err.message || "Unable to initialize booking.");
-      } finally {
-        setLoadingPricing(false);
+      if (!pricingResponse.ok || !pricingData.success) {
+        throw new Error("Unable to load ticket pricing.");
       }
+
+      setPricing(pricingData);
+
+      const visitor = await fingerprintAgent.get();
+      const visitorId = visitor.visitorId;
+
+      setFingerprintId(visitorId);
+
+      // Check whether this fingerprint has already paid.
+      try {
+        const checkResponse = await fetch(
+          "/api/bookings/check-fingerprint",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            cache: "no-store",
+            body: JSON.stringify({
+              fingerprintId: visitorId,
+            }),
+          }
+        );
+
+        const checkData = await checkResponse.json();
+
+        if (checkResponse.ok && checkData.success) {
+          if (checkData.hasPaidBooking) {
+            setExistingPaidBooking(checkData.booking);
+            setDuplicateModalOpen(true);
+          }
+        }
+      } catch (checkError) {
+        console.error("Previous booking check failed:", checkError);
+      }
+    } catch (err) {
+      setError(err.message || "Unable to initialize booking.");
+    } finally {
+      setLoadingPricing(false);
+      setCheckingFingerprint(false);
     }
-    initialize();
-  }, []);
+  }
+
+  initialize();
+}, []);
 
   const activePricing = pricing?.pricing;
 
@@ -548,109 +566,76 @@ export default function Home() {
                
               </section>
 
-              <section className="border-t border-[#eeeeea] pt-5">
-                <h2 className="mb-3 text-[15px] font-semibold">Your details</h2>
+             <section className="border-t border-[#eeeeea] pt-5">
+  <h2 className="mb-3 text-[15px] font-semibold">Your details</h2>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Full name">
-                    <input
-                      className={inputClass}
-                      placeholder="As you want it on your pass"
-                      value={form.fullName}
-                      onChange={(e) => updateField("fullName", e.target.value)}
-                      maxLength={100}
-                      autoComplete="name"
-                      required
-                    />
-                  </Field>
-                  {form.ticketType === "couple" && (
-                    <Field label="Spouse name">
-                      <input
-                        className={inputClass}
-                        placeholder="Full name of your spouse"
-                        value={form.spouseName}
-                        onChange={(e) =>
-                          updateField("spouseName", e.target.value)
-                        }
-                        maxLength={100}
-                        required
-                      />
-                    </Field>
-                  )}
-                  <Field label="Email">
-                    <input
-                      className={inputClass}
-                      type="email"
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      maxLength={254}
-                      autoComplete="email"
-                      required
-                    />
-                  </Field>
-                  <Field label="Mobile number">
-                    <input
-                      className={inputClass}
-                      type="tel"
-                      inputMode="tel"
-                      placeholder="+91 98765 43210"
-                      value={form.mobile}
-                      onChange={(e) => updateField("mobile", e.target.value)}
-                      maxLength={18}
-                      autoComplete="tel"
-                      required
-                    />
-                  </Field>
-                  <Field label="City">
-                    <input
-                      className={inputClass}
-                      placeholder="Jaipur"
-                      value={form.city}
-                      onChange={(e) => updateField("city", e.target.value)}
-                      autoComplete="address-level2"
-                      required
-                    />
-                  </Field>
-                  <Field label="State">
-                    <input
-                      className={inputClass}
-                      placeholder="Rajasthan"
-                      value={form.state}
-                      onChange={(e) => updateField("state", e.target.value)}
-                      autoComplete="address-level1"
-                      required
-                    />
-                  </Field>
-                  <SelectField
-                    label="Club"
-                    value={form.clubName}
-                    onChange={(v) => updateField("clubName", v)}
-                    options={CLUBS}
-                  />
-                  <Field label="Coach name">
-                    <input
-                      className={inputClass}
-                      placeholder="Who coaches you?"
-                      value={form.coachName}
-                      onChange={(e) => updateField("coachName", e.target.value)}
-                      required
-                    />
-                  </Field>
-                  <SelectField
-                    label="You are a"
-                    value={form.memberType}
-                    onChange={(v) => updateField("memberType", v)}
-                    options={MEMBER_TYPES}
-                  />
-                  <SelectField
-                    label="Level"
-                    value={form.level}
-                    onChange={(v) => updateField("level", v)}
-                    options={LEVELS}
-                  />
-                </div>
-              </section>
+  <div className="grid gap-3 sm:grid-cols-2">
+    <Field label="Full name">
+      <input
+        className={inputClass}
+        placeholder="As you want it on your pass"
+        value={form.fullName}
+        onChange={(e) => updateField("fullName", e.target.value)}
+        maxLength={100}
+        autoComplete="name"
+        required
+      />
+    </Field>
+
+    {form.ticketType === "couple" && (
+      <Field label="Spouse name">
+        <input
+          className={inputClass}
+          placeholder="Full name of your spouse"
+          value={form.spouseName}
+          onChange={(e) =>
+            updateField("spouseName", e.target.value)
+          }
+          maxLength={100}
+          required
+        />
+      </Field>
+    )}
+
+    <Field label="Email">
+      <input
+        className={inputClass}
+        type="email"
+        placeholder="you@example.com"
+        value={form.email}
+        onChange={(e) => updateField("email", e.target.value)}
+        maxLength={254}
+        autoComplete="email"
+        required
+      />
+    </Field>
+
+    <Field label="Mobile number">
+      <input
+        className={inputClass}
+        type="tel"
+        inputMode="tel"
+        placeholder="+91 98765 43210"
+        value={form.mobile}
+        onChange={(e) => updateField("mobile", e.target.value)}
+        maxLength={18}
+        autoComplete="tel"
+        required
+      />
+    </Field>
+    <SelectField
+  label="Club"
+  value={form.clubName}
+  onChange={(value) => updateField("clubName", value)}
+  options={[
+    "Kayapalat Wellness",
+    "Kayapalat 24",
+    "Club 24",
+    "FIT 24",
+  ]}
+/>
+  </div>
+</section>
                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#e4e3de] bg-white px-3 py-2.5">
                   <div>
                     <p className="text-[14px] font-semibold">Extra tickets</p>
@@ -765,6 +750,139 @@ export default function Home() {
           />
         </div>
       </div>
+
+{/* Previous paid booking modal */}
+{duplicateModalOpen && existingPaidBooking && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="previous-booking-title"
+      className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+    >
+      <div className="bg-[#1b1b21] px-6 py-6 text-center text-white">
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white/15">
+          <Check size={28} />
+        </div>
+
+        <h2
+          id="previous-booking-title"
+          className="text-xl font-semibold"
+        >
+          You have already booked!
+        </h2>
+
+        <p className="mt-2 text-sm text-white/70">
+          We found a previously paid booking associated with this device.
+        </p>
+      </div>
+
+      <div className="p-5">
+        <div className="rounded-xl border border-[#e4e3de] bg-[#fafaf8] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-[#8d8c96]">
+              Previous booking
+            </span>
+
+            <span className="rounded-full bg-[#e4f5eb] px-2.5 py-1 text-xs font-semibold text-[#21804d]">
+              Paid
+            </span>
+          </div>
+
+          <p className="mt-1 text-lg font-bold">
+            {existingPaidBooking.bookingId}
+          </p>
+
+          <div className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="text-[#8d8c96]">Ticket type</span>
+              <span className="font-medium capitalize">
+                {existingPaidBooking.ticketType}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-3">
+              <span className="text-[#8d8c96]">Total attendees</span>
+              <span className="font-medium">
+                {existingPaidBooking.totalQuantity}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-3">
+              <span className="text-[#8d8c96]">Amount paid</span>
+              <span className="font-semibold">
+                {formatPrice(existingPaidBooking.amount)}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-3">
+              <span className="text-[#8d8c96]">Booking date</span>
+              <span className="text-right font-medium">
+                {existingPaidBooking.bookingDate
+                  ? new Date(
+                      existingPaidBooking.bookingDate
+                    ).toLocaleDateString("en-IN")
+                  : "—"}
+              </span>
+            </div>
+          </div>
+
+          {showExistingDetails && (
+            <div className="mt-3 border-t border-[#e4e3de] pt-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-[#8d8c96]">Pricing phase</span>
+                <span className="font-medium">
+                  {existingPaidBooking.phase || "—"}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-3 mt-2">
+                <span className="text-[#8d8c96]">Booking status</span>
+                <span className="font-medium capitalize">
+                  {existingPaidBooking.bookingStatus || "—"}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-3 mt-2">
+                <span className="text-[#8d8c96]">Additional tickets</span>
+                <span className="font-medium">
+                  {existingPaidBooking.additionalQuantity ?? 0}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            setShowExistingDetails((previous) => !previous)
+          }
+          className="mt-4 w-full text-center text-sm font-semibold text-[#55545e] underline underline-offset-4"
+        >
+          {showExistingDetails
+            ? "Hide booking details"
+            : "View booking details"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setDuplicateModalOpen(false);
+            setShowExistingDetails(false);
+          }}
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#1b1b21] text-sm font-semibold text-white transition hover:bg-black"
+        >
+          Book More
+        </button>
+
+        <p className="mt-3 text-center text-xs text-[#8d8c96]">
+          You can continue and book additional tickets.
+        </p>
+      </div>
+    </div>
+  </div>
+)}
 
       {/* Mobile: sticky payment footer */}
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#e4e3de] bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
